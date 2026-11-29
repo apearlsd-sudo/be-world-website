@@ -1,0 +1,13 @@
+<?php
+/* Public template of the contact-form backend.
+   Copy to send-mail.php and fill in the real mailbox password,
+   which must stay in this server-side file only (never in HTML/JS).
+   See download/send-mail.php in the delivery package for the ready build. */
+
+const SMTP_HOST = 'ssl://smtp.hostinger.com';
+const SMTP_PORT = 465;
+const SMTP_USER = 'info@bessonworld.com';
+const SMTP_PASS = 'YOUR_MAILBOX_PASSWORD_HERE';
+const MAIL_TO   = 'info@bessonworld.com';
+
+/* ... identical logic to the delivered build ... */

@@ -453,6 +453,7 @@ main section[id],div.hero[id]{scroll-margin-top:4.6rem}
   transition:border-color .2s,background .2s;
 }
 .form__field textarea{min-height:120px;resize:vertical}
+.form__hp{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 .form__field input:focus,.form__field select:focus,.form__field textarea:focus{
   outline:none;border-color:var(--accent);background:#fff;
 }
@@ -1042,6 +1043,7 @@ main .zoomable{cursor:zoom-in}
     <form class="contact__form reveal" id="contactForm" novalidate data-delay="1">
       <h3>Send Us a Message</h3>
       <p>Fill in the form and our team will respond within one business day.</p>
+      <div class="form__hp" aria-hidden="true"><label for="fWebsite">Website</label><input id="fWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <div class="form__grid">
         <div class="form__field"><label for="fName">Full Name *</label><input id="fName" name="name" type="text" autocomplete="name" placeholder="Your full name" required></div>
         <div class="form__field"><label for="fEmail">Email *</label><input id="fEmail" name="email" type="email" autocomplete="email" placeholder="you@company.com" required></div>
@@ -1411,34 +1413,33 @@ main .zoomable{cursor:zoom-in}
         firstBad.focus();
         return;
       }
-      /* deliver via Formspree when configured; otherwise stay in demo mode */
+      /* deliver via the site's PHP endpoint on Hostinger; on static hosting
+         (no PHP) the fetch fails and visitors get direct contact details */
       var first = document.getElementById("fName").value.trim().split(" ")[0];
-      if (CONFIG.FORMSPREE_ENDPOINT) {
-        var submitBtn = form.querySelector(".form__submit");
-        submitBtn.disabled = true;
-        note.classList.remove("error");
-        note.textContent = "Sending your request…";
-        note.classList.add("show");
-        fetch(CONFIG.FORMSPREE_ENDPOINT, {
-          method: "POST",
-          body: new FormData(form),
-          headers: { "Accept": "application/json" }
-        }).then(function (res) {
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          note.classList.remove("error");
-          note.textContent = "Thank you, " + first + "! Your request has been received — a specialist will respond within one business day.";
-          form.reset();
-        }).catch(function () {
-          note.classList.add("error");
-          note.textContent = "Sorry, the message could not be sent right now. Please email info@bessonworld.com or try again shortly.";
-        }).finally(function () { submitBtn.disabled = false; });
-        return;
-      }
+      var submitBtn = form.querySelector(".form__submit");
+      submitBtn.disabled = true;
       note.classList.remove("error");
-      note.textContent = "Thank you, " + first +
-        "! Your request has been captured. (Demo form — paste your Formspree endpoint into CONFIG in the site script to go live.)";
+      note.textContent = "Sending your request…";
       note.classList.add("show");
-      form.reset();
+      fetch("send-mail.php", {
+        method: "POST",
+        body: new FormData(form),
+        headers: { "Accept": "application/json" }
+      }).then(function (res) {
+        return res.json().catch(function () { throw new Error("no backend"); })
+          .then(function (data) {
+            if (!res.ok || !data.ok) throw new Error(data.message || ("HTTP " + res.status));
+          });
+      }).then(function () {
+        note.classList.remove("error");
+        note.textContent = "Thank you, " + first + "! Your request has been received — a specialist will respond within one business day.";
+        form.reset();
+      }).catch(function (err) {
+        note.classList.add("error");
+        note.textContent = (err && err.message === "no backend")
+          ? "This page is served without a mail backend right now. Please WhatsApp +233 24 456 4533 or email info@bessonworld.com."
+          : "Sorry — your message could not be sent. Please WhatsApp +233 24 456 4533 or email info@bessonworld.com.";
+      }).finally(function () { submitBtn.disabled = false; });
     });
   }
 
